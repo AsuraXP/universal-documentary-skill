@@ -1,0 +1,64 @@
+{
+  "stream": {
+    "width": 1920,
+    "height": 1080,
+    "pixFmt": "yuv420p",
+    "durationSec": 15.167,
+    "avDeltaSec": 0.0007,
+    "bitrateKbps": 3178
+  },
+  "audio": {
+    "integratedLufs": -14.2,
+    "loudnessRangeLu": 2.1,
+    "truePeakDbfs": -1.5,
+    "lrBalanceDeltaDb": 0.01,
+    "longSilencesSec": [],
+    "voActiveDbfs": -14.71,
+    "bedSfxActiveDbfs": -36.62,
+    "speechToBedSnrDb": 21.91,
+    "clippedSamples": 0
+  },
+  "beats": [
+    {
+      "id": "beat1_voyager3d",
+      "meanLuma": 54.6,
+      "contrastSpan": 165.0,
+      "fullMad": 18.29,
+      "earlyMad": 27.02,
+      "lateMad": 34.23
+    },
+    {
+      "id": "beat2_physics",
+      "meanLuma": 28.1,
+      "contrastSpan": 61.0,
+      "fullMad": 3.29,
+      "earlyMad": 3.07,
+      "lateMad": 1.99
+    },
+    {
+      "id": "beat3_dsn_map",
+      "meanLuma": 31.9,
+      "contrastSpan": 55.0,
+      "fullMad": 2.17,
+      "earlyMad": 1.6,
+      "lateMad": 0.94
+    },
+    {
+      "id": "beat4_control",
+      "meanLuma": 29.1,
+      "contrastSpan": 50.0,
+      "fullMad": 8.65,
+      "earlyMad": 8.34,
+      "lateMad": 2.6
+    },
+    {
+      "id": "beat5_finale3d",
+      "meanLuma": 29.5,
+      "contrastSpan": 36.0,
+      "fullMad": 7.87,
+      "earlyMad": 7.28,
+      "lateMad": 2.17
+    }
+  ],
+  "warnings": []
+}

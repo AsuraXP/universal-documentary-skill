@@ -1,0 +1,210 @@
+name: Render Universal Documentary Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: "Remotion composition ID"
+        required: false
+        default: "MainVideo"
+      plan_path:
+        description: "Path to audio_plan.json"
+        required: false
+        default: "src/audio_plan.json"
+      max_jobs:
+        description: "Max parallel render runners"
+        required: false
+        default: "6"
+  push:
+    paths:
+      - "src/audio_plan.json"
+      - "src/MainVideo.tsx"
+      - "src/scenes/**"
+      - "src/acts/**"
+      - "src/audio/**"
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare:
+    name: Prepare Audio, Bundle & DOM Audit
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.emit.outputs.matrix }}
+      has_jobs: ${{ steps.emit.outputs.has_jobs }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Cache Piper voices & Remotion headless browser
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/doc-video-engine/voices
+            node_modules/.remotion
+          key: ${{ runner.os }}-doc-engine-v2-${{ hashFiles('package-lock.json') }}
+
+      - name: Install system deps, Python TTS, browser & default voices
+        run: bash ./setup.sh
+
+      - name: Run pre-render audit, audio mix, single bundle & DOM layout check
+        env:
+          COMPOSITION_ID: ${{ github.event.inputs.composition || 'MainVideo' }}
+          PLAN_PATH: ${{ github.event.inputs.plan_path || 'src/audio_plan.json' }}
+          MAX_JOBS: ${{ github.event.inputs.max_jobs || '6' }}
+        run: |
+          python3 scripts/build_video.py "$COMPOSITION_ID" "$PLAN_PATH" \
+            --no-auto-setup --prepare-ci --max-jobs "$MAX_JOBS" --work-dir .ci_work
+
+      - name: Emit parallel render matrix
+        id: emit
+        run: |
+          MATRIX=$(cat .ci_work/matrix.json)
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          COUNT=$(python3 -c "import json; print(len(json.load(open('.ci_work/matrix.json'))['job_id']))")
+          echo "has_jobs=$([[ $COUNT -gt 0 ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Upload bundle, audio mix & pre-flight deliverables
+        uses: actions/upload-artifact@v4
+        with:
+          name: prep-bundle
+          retention-days: 1
+          path: |
+            .ci_work/
+            public/audio_mix.wav
+            src/audio_plan.json
+            src/timings.json
+            deliverables/
+
+  render:
+    name: Render Chunk #${{ matrix.job_id }}
+    needs: prepare
+    if: needs.prepare.outputs.has_jobs == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Restore Remotion headless browser cache
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.remotion
+          key: ${{ runner.os }}-doc-engine-v2-${{ hashFiles('package-lock.json') }}
+
+      - name: Download prepared bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: prep-bundle
+
+      - name: Install Chromium shared libs & ensure browser
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-liberation libnss3 libnspr4 libgbm1
+          npx remotion browser ensure || true
+
+      - name: Render assigned video chunk(s)
+        run: |
+          python3 scripts/build_video.py \
+            --no-auto-setup --render-ci-job "${{ matrix.job_id }}" --work-dir .ci_work
+
+      - name: Upload rendered segments
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-segs-${{ matrix.job_id }}
+          retention-days: 1
+          path: .ci_work/segs/
+
+  finalize:
+    name: Stitch, Master Mux & Strict QA
+    needs: [prepare, render]
+    if: needs.prepare.outputs.has_jobs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Download prepared bundle & metadata
+        uses: actions/download-artifact@v4
+        with:
+          name: prep-bundle
+
+      - name: Download all rendered chunk segments
+        uses: actions/download-artifact@v4
+        with:
+          pattern: render-segs-*
+          merge-multiple: true
+          path: .ci_work/segs
+
+      - name: Install numpy & ensure ffmpeg
+        run: |
+          command -v ffmpeg >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python3 -m pip install numpy
+
+      - name: Stitch chunks, mux audio & run strict QA
+        run: |
+          python3 scripts/build_video.py --no-auto-setup --stitch-ci --work-dir .ci_work
+
+      - name: Write GitHub Step Summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          print("## Video Build QA Summary")
+          if os.path.exists("deliverables/qa_report.json"):
+              q = json.load(open("deliverables/qa_report.json"))
+              s, a = q.get("stream", {}), q.get("audio", {})
+              print(f"- **Output:** {s.get('width')}x{s.get('height')} | {s.get('durationSec')}s | A/V delta `{s.get('avDeltaSec')}s` | `{s.get('bitrateKbps')} kbps`")
+              print(f"- **Audio:** `{a.get('integratedLufs')} LUFS` | True Peak `{a.get('truePeakDbfs')} dBFS` | Speech SNR `+{a.get('speechToBedSnrDb')} dB`")
+              print(f"- **Warnings:** `{len(q.get('warnings', []))}`")
+              for w in q.get("warnings", []):
+                  print(f"  - WARNING: {w}")
+          else:
+              print("qa_report.json not generated.")
+          PY
+
+      - name: Upload final video, SRT & QA artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-deliverables
+          retention-days: 7
+          path: |
+            deliverables/final_video.mp4
+            deliverables/subtitles.srt
+            deliverables/qa_report.json
+            deliverables/layout_audit.json
+            deliverables/plan_audit.json
+            deliverables/storyboard_contact_sheet*.png
+            deliverables/motion_strip_5fps.png

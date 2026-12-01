@@ -1,0 +1,95 @@
+{
+  "inspected": [
+    {
+      "beatId": "beat1_voyager3d",
+      "frame": 8,
+      "textCount": 2,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat1_voyager3d",
+      "frame": 55,
+      "textCount": 2,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat1_voyager3d",
+      "frame": 106,
+      "textCount": 2,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat2_physics",
+      "frame": 119,
+      "textCount": 9,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat2_physics",
+      "frame": 157,
+      "textCount": 15,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat2_physics",
+      "frame": 199,
+      "textCount": 15,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat3_dsn_map",
+      "frame": 212,
+      "textCount": 14,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat3_dsn_map",
+      "frame": 244,
+      "textCount": 16,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat3_dsn_map",
+      "frame": 279,
+      "textCount": 18,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat4_control",
+      "frame": 292,
+      "textCount": 13,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat4_control",
+      "frame": 320,
+      "textCount": 13,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat4_control",
+      "frame": 351,
+      "textCount": 13,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat5_finale3d",
+      "frame": 364,
+      "textCount": 1,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat5_finale3d",
+      "frame": 405,
+      "textCount": 4,
+      "issueCount": 0
+    },
+    {
+      "beatId": "beat5_finale3d",
+      "frame": 450,
+      "textCount": 4,
+      "issueCount": 0
+    }
+  ],
+  "warnings": []
+}

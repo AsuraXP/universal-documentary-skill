@@ -1,0 +1,438 @@
+import React from 'react';
+import {
+  CharacterProfile,
+  Expression,
+  Pose,
+  ViewAngle,
+} from '../types';
+import { darkenHex } from '../utils/color';
+
+export type MouthShape = 'closed' | 'smallO' | 'tallO' | 'wideOpen' | 'smile';
+
+export interface UniversalCharacterProps {
+  profile: CharacterProfile;
+  x?: number;
+  y?: number;
+  height?: number;
+  view?: ViewAngle;
+  facing?: 'left' | 'right';
+  expression?: Expression;
+  pose?: Pose;
+  /** Extensible React SVG slots for domain-specific clothing, headgear, or hand-held items */
+  customTorso?: React.ReactNode;
+  customHeadgear?: React.ReactNode;
+  customHandProp?: React.ReactNode;
+  silhouette?: boolean;
+  silhouetteColor?: string;
+  noShadow?: boolean;
+  frame: number;
+  isSpeaking?: boolean;
+  loudnessPerFrame?: number[];
+  heroGlowColor?: string;
+  heroGlowSide?: 'left' | 'right' | 'none';
+  heroGlowIntensity?: number;
+  seedOffset?: number;
+}
+
+const INK = '#111111';
+
+export function getMouthShape(
+  globalFrame: number,
+  isSpeaking: boolean,
+  expression: Expression,
+  loudnessPerFrame: number[] = []
+): MouthShape {
+  if (!isSpeaking) {
+    if (expression === 'happy') return 'smile';
+    if (expression === 'surprised') return 'smallO';
+    return 'closed';
+  }
+  const bucket = Math.floor(globalFrame / 2);
+  const fIdx = Math.min(loudnessPerFrame.length - 1, Math.max(0, bucket * 2));
+  const loudness = loudnessPerFrame[fIdx] ?? 0;
+  if (loudness < 0.06) {
+    return expression === 'happy' ? 'smile' : 'closed';
+  }
+  const shapes: MouthShape[] =
+    loudness > 0.62
+      ? ['wideOpen', 'tallO', 'smallO']
+      : loudness > 0.3
+        ? ['tallO', 'smallO', 'smile']
+        : ['smallO', 'closed', 'smile'];
+  const prevBucket = Math.max(0, bucket - 1);
+  const pick = shapes[bucket % shapes.length];
+  const prevPick = shapes[prevBucket % shapes.length];
+  if (pick === prevPick && shapes.length > 1) {
+    return shapes[(bucket + 1) % shapes.length];
+  }
+  return pick;
+}
+
+export const UniversalCharacter: React.FC<UniversalCharacterProps> = ({
+  profile,
+  x = 0,
+  y = 0,
+  height = 420,
+  view = 'threeQuarter',
+  facing = 'right',
+  expression = 'neutral',
+  pose = 'idle',
+  customTorso,
+  customHeadgear,
+  customHandProp,
+  silhouette = false,
+  silhouetteColor = '#141923',
+  noShadow = false,
+  frame,
+  isSpeaking = false,
+  loudnessPerFrame = [],
+  heroGlowColor = '#FFFFFF',
+  heroGlowSide = 'none',
+  heroGlowIntensity = 0.4,
+  seedOffset = 0,
+}) => {
+  const scale = height / 420;
+  const dir = facing === 'left' ? -1 : 1;
+
+  const isWalking = pose === 'walking';
+  const isSitting = pose === 'sitting';
+  const walkStride = isWalking ? Math.sin(frame * 0.42) : 0;
+  const breatheY = isWalking
+    ? Math.abs(walkStride) * -6
+    : Math.sin((frame + seedOffset * 17) * 0.11) * 2.2;
+
+  const blinkCycle = (frame + seedOffset * 31) % 96;
+  const isBlinking = !silhouette && frame > 0 && blinkCycle >= 74 && blinkCycle <= 77;
+
+  const headTilt = isSpeaking
+    ? Math.sin(frame * 0.28) * 5.5
+    : expression === 'thinking'
+      ? -5
+      : expression === 'deadpan'
+        ? 0
+        : Math.sin((frame + seedOffset) * 0.07) * 1.5;
+
+  const walkPhase = walkStride * 24;
+  const gesturePhase = isSpeaking ? Math.sin(frame * 0.35) * 16 : 0;
+  const mouth = getMouthShape(frame, isSpeaking, expression, loudnessPerFrame);
+
+  const skinBase = silhouette ? silhouetteColor : profile.skinTone;
+  const skinShade = silhouette ? silhouetteColor : darkenHex(skinBase, 0.15);
+  const hairBase = silhouette ? silhouetteColor : profile.hairColor;
+  const hairHighlight = silhouette ? silhouetteColor : darkenHex(hairBase, -0.35);
+
+  const clampedStroke = Math.max(3.6, Math.min(5.2, 4.5 / scale));
+  const eyeShiftX =
+    view === 'front' ? 0 : view === 'threeQuarter' ? 12 : view === 'side' ? 22 : 0;
+  const showFace = !silhouette && view !== 'back';
+  const seamShiftX =
+    view === 'front' ? 0 : view === 'threeQuarter' ? 13 : view === 'side' ? 27 : 0;
+
+  const uid = `${profile.id}-${seedOffset}-${view}-${Math.round(x)}`;
+  const shadowOffsetX = heroGlowSide === 'right' ? -22 : 22;
+  const p1 = silhouette ? silhouetteColor : profile.outfitPrimary;
+  const p2 = silhouette ? silhouetteColor : profile.outfitSecondary;
+  const p3 = silhouette ? silhouetteColor : profile.outfitAccent;
+  const outlineColor = silhouette ? silhouetteColor : INK;
+
+  const propHandX =
+    pose === 'holding' || pose === 'pointing'
+      ? 92
+      : pose === 'talking'
+        ? 78
+        : pose === 'walking'
+          ? 56 + walkPhase
+          : 58;
+  const propHandY =
+    pose === 'holding'
+      ? -195
+      : pose === 'pointing'
+        ? -222
+        : pose === 'talking'
+          ? -190 - gesturePhase
+          : -136;
+
+  return (
+    <g transform={`translate(${x}, ${y}) scale(${scale})`}>
+      <defs>
+        <radialGradient id={`hg-${uid}`} cx="42%" cy="38%" r="60%">
+          <stop offset="0%" stopColor={skinBase} />
+          <stop offset="72%" stopColor={skinBase} />
+          <stop offset="100%" stopColor={skinShade} />
+        </radialGradient>
+        <linearGradient id={`rg-${uid}`} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor={heroGlowColor} stopOpacity={heroGlowIntensity} />
+          <stop offset="55%" stopColor={heroGlowColor} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {!noShadow && !isSitting && (
+        <ellipse cx={shadowOffsetX} cy={2} rx={72} ry={14} fill="#000000" opacity={0.34} />
+      )}
+
+      <g transform={`scale(${dir}, 1) translate(0, ${breatheY})`}>
+        {/* LEGS */}
+        {isSitting ? (
+          <g stroke={outlineColor} strokeWidth={clampedStroke * 1.15} strokeLinecap="round" fill="none">
+            <path d="M -10 -106 L 42 -96 L 46 -20" />
+            <path d="M 14 -106 L 60 -96 L 64 -20" />
+            <ellipse cx={50} cy={-16} rx={15} ry={7} fill={silhouette ? silhouetteColor : '#1A1D24'} stroke={outlineColor} strokeWidth={clampedStroke * 0.8} />
+            <ellipse cx={68} cy={-16} rx={15} ry={7} fill={silhouette ? silhouetteColor : '#1A1D24'} stroke={outlineColor} strokeWidth={clampedStroke * 0.8} />
+          </g>
+        ) : (
+          <>
+            <g stroke={outlineColor} strokeWidth={clampedStroke * 1.15} strokeLinecap="round">
+              <line x1={-16} y1={-106} x2={-22 - walkPhase} y2={-6} />
+              <line x1={16} y1={-106} x2={22 + walkPhase} y2={-6} />
+            </g>
+            <ellipse cx={-20 - walkPhase} cy={-4} rx={15} ry={7} fill={silhouette ? silhouetteColor : '#1A1D24'} stroke={outlineColor} strokeWidth={clampedStroke * 0.8} />
+            <ellipse cx={26 + walkPhase} cy={-4} rx={15} ry={7} fill={silhouette ? silhouetteColor : '#1A1D24'} stroke={outlineColor} strokeWidth={clampedStroke * 0.8} />
+          </>
+        )}
+
+        {/* BACK ARM + CUSTOM HAND PROP SLOT */}
+        {(pose !== 'idle' || customHandProp) && (
+          <g>
+            <path
+              d={
+                pose === 'pointing'
+                  ? `M 38 -204 Q 72 -210 104 -226`
+                  : pose === 'holding'
+                    ? `M 38 -204 Q 70 -196 92 -195`
+                    : pose === 'shrugging'
+                      ? `M 38 -202 Q 66 -190 74 -218`
+                      : pose === 'walking'
+                        ? `M 38 -202 Q ${54 + walkPhase * 0.6} -170 ${56 + walkPhase} -136`
+                        : `M 34 -202 Q 62 ${-184 - gesturePhase * 0.5} 78 ${-196 - gesturePhase}`
+              }
+              fill="none"
+              stroke={outlineColor}
+              strokeWidth={clampedStroke}
+              strokeLinecap="round"
+            />
+            {!silhouette && (
+              <circle cx={propHandX} cy={propHandY} r={8.5} fill={skinBase} stroke={outlineColor} strokeWidth={clampedStroke * 0.8} />
+            )}
+            {customHandProp && (
+              <g transform={`translate(${propHandX}, ${propHandY})`}>{customHandProp}</g>
+            )}
+          </g>
+        )}
+
+        {/* TORSO (custom slot or clean universal base silhouettes) */}
+        {customTorso ? (
+          customTorso
+        ) : profile.outfit === 'robe' ? (
+          <g>
+            <path d="M -56 -226 C -66 -178 -62 -114 -48 -98 L 48 -98 C 62 -114 66 -178 56 -226 C 36 -244 -36 -244 -56 -226 Z" fill={p2} stroke={outlineColor} strokeWidth={clampedStroke} />
+            <path d="M -54 -226 L 8 -234 L 58 -150 L 44 -102 L -48 -102 C -60 -132 -62 -184 -54 -226 Z" fill={p1} stroke={outlineColor} strokeWidth={clampedStroke} />
+            {!silhouette && <rect x={-52} y={-146} width={104} height={14} rx={3} fill={p3} stroke={INK} strokeWidth={clampedStroke * 0.8} />}
+          </g>
+        ) : profile.outfit === 'jacket' ? (
+          <g>
+            <path d="M -54 -226 C -64 -180 -60 -116 -46 -104 L 46 -104 C 60 -116 64 -180 54 -226 C 36 -244 -36 -244 -54 -226 Z" fill={p2} stroke={outlineColor} strokeWidth={clampedStroke} />
+            <path d="M -58 -226 C -68 -182 -64 -116 -48 -102 L -6 -102 L -6 -226 C -26 -236 -44 -236 -58 -226 Z" fill={p1} stroke={outlineColor} strokeWidth={clampedStroke} />
+            <path d="M 58 -226 C 68 -182 64 -116 48 -102 L 8 -102 L 8 -226 C 26 -236 44 -236 58 -226 Z" fill={silhouette ? silhouetteColor : darkenHex(p1, -0.08)} stroke={outlineColor} strokeWidth={clampedStroke} />
+            {!silhouette && <line x1={seamShiftX + 1} y1={-218} x2={seamShiftX + 1} y2={-114} stroke={p3} strokeWidth={2.5} strokeDasharray="4 3" />}
+          </g>
+        ) : profile.outfit === 'formal' || profile.outfit === 'coat' ? (
+          <g>
+            <path d="M -54 -226 C -64 -180 -60 -116 -46 -104 L 46 -104 C 60 -116 64 -180 54 -226 C 36 -244 -36 -244 -54 -226 Z" fill={p2} stroke={outlineColor} strokeWidth={clampedStroke} />
+            {!silhouette && profile.outfit === 'formal' && (
+              <polygon points={`${seamShiftX - 6},-220 ${seamShiftX + 6},-220 ${seamShiftX + 9},-140 ${seamShiftX},-126 ${seamShiftX - 9},-140`} fill={p3} stroke={INK} strokeWidth={2.5} />
+            )}
+            <path d="M -58 -226 C -68 -182 -64 -116 -48 -102 L -8 -102 L -8 -226 Z" fill={p1} stroke={outlineColor} strokeWidth={clampedStroke} />
+            <path d="M 58 -226 C 68 -182 64 -116 48 -102 L 10 -102 L 10 -226 Z" fill={silhouette ? silhouetteColor : darkenHex(p1, 0.08)} stroke={outlineColor} strokeWidth={clampedStroke} />
+          </g>
+        ) : profile.outfit === 'uniform' ? (
+          <g>
+            <path d="M -54 -226 C -64 -180 -60 -116 -46 -104 L 46 -104 C 60 -116 64 -180 54 -226 C 36 -244 -36 -244 -54 -226 Z" fill={p1} stroke={outlineColor} strokeWidth={clampedStroke} />
+            {!silhouette && (
+              <>
+                <rect x={-48} y={-146} width={96} height={14} rx={3} fill={p2} stroke={INK} strokeWidth={2.8} />
+                <rect x={16} y={-194} width={22} height={14} rx={2} fill={p3} stroke={INK} strokeWidth={2.2} />
+              </>
+            )}
+          </g>
+        ) : (
+          <g>
+            <path d="M -56 -226 C -66 -180 -62 -116 -46 -104 L 46 -104 C 62 -116 66 -180 56 -226 C 36 -244 -36 -244 -56 -226 Z" fill={p2} stroke={outlineColor} strokeWidth={clampedStroke} />
+            <path d="M -50 -216 C -58 -176 -54 -116 -42 -106 L 42 -106 C 54 -116 58 -176 50 -216 L 20 -226 L 0 -196 L -20 -226 Z" fill={p1} stroke={outlineColor} strokeWidth={clampedStroke} />
+          </g>
+        )}
+
+        {/* FRONT ARM */}
+        <g>
+          {pose === 'idle' ? (
+            <path d="M -46 -206 Q -54 -168 -46 -136" fill="none" stroke={outlineColor} strokeWidth={clampedStroke} strokeLinecap="round" />
+          ) : pose === 'walking' ? (
+            <path d={`M -46 -206 Q ${-56 - walkPhase * 0.6} -170 ${-48 - walkPhase} -136`} fill="none" stroke={outlineColor} strokeWidth={clampedStroke} strokeLinecap="round" />
+          ) : pose === 'sitting' ? (
+            <path d="M -46 -206 Q -42 -164 4 -152" fill="none" stroke={outlineColor} strokeWidth={clampedStroke} strokeLinecap="round" />
+          ) : (
+            <g>
+              <path
+                d={
+                  pose === 'shrugging'
+                    ? `M -46 -204 Q -72 -188 -78 -216`
+                    : `M -46 -204 Q -68 ${-176 + gesturePhase * 0.4} -62 ${-148 + gesturePhase * 0.5}`
+                }
+                fill="none"
+                stroke={outlineColor}
+                strokeWidth={clampedStroke}
+                strokeLinecap="round"
+              />
+              {!silhouette && (
+                <circle cx={pose === 'shrugging' ? -79 : -62} cy={pose === 'shrugging' ? -218 : -146 + gesturePhase * 0.5} r={8.5} fill={skinBase} stroke={outlineColor} strokeWidth={clampedStroke * 0.8} />
+              )}
+            </g>
+          )}
+        </g>
+
+        {/* HEAD */}
+        <g transform={`translate(0, -304) rotate(${headTilt})`}>
+          <circle cx={0} cy={0} r={70} fill={silhouette ? silhouetteColor : `url(#hg-${uid})`} stroke={outlineColor} strokeWidth={clampedStroke} />
+
+          {!silhouette && heroGlowSide !== 'none' && (
+            <g transform={heroGlowSide === 'right' ? 'scale(-1, 1)' : undefined}>
+              <circle cx={0} cy={0} r={68} fill={`url(#rg-${uid})`} />
+            </g>
+          )}
+
+          {profile.hairStyle === 'long' && (
+            <path d="M -68 -18 C -78 24 -70 72 -44 76 L 44 76 C 70 72 78 24 68 -18 Z" fill={hairBase} stroke={outlineColor} strokeWidth={clampedStroke} />
+          )}
+
+          {profile.hairStyle !== 'bald' && (
+            <g>
+              {view === 'back' ? (
+                <path d="M -69 16 A 72 72 0 1 1 69 16 C 44 40 -44 40 -69 16 Z" fill={hairBase} stroke={outlineColor} strokeWidth={clampedStroke} />
+              ) : profile.hairStyle === 'curly' ? (
+                <path d="M -68 -12 C -82 -44 -58 -76 -26 -76 C -8 -88 18 -88 32 -76 C 64 -76 80 -44 68 -18 C 46 -32 10 -34 -22 -24 C -42 -18 -56 -4 -68 -12 Z" fill={hairBase} stroke={outlineColor} strokeWidth={clampedStroke} />
+              ) : (
+                <>
+                  <path d="M -69 -14 C -72 -62 -24 -80 28 -72 C 58 -68 72 -44 68 -20 C 44 -34 10 -34 -22 -24 C -44 -18 -58 -6 -69 -14 Z" fill={hairBase} stroke={outlineColor} strokeWidth={clampedStroke} />
+                  {!silhouette && <path d="M -36 -52 C -6 -62 24 -58 46 -44" fill="none" stroke={hairHighlight} strokeWidth={5} strokeLinecap="round" />}
+                </>
+              )}
+              {profile.hairStyle === 'bun' && <circle cx={-48} cy={-54} r={20} fill={hairBase} stroke={outlineColor} strokeWidth={clampedStroke} />}
+            </g>
+          )}
+
+          {/* HEADGEAR (custom slot or clean base hats) */}
+          {customHeadgear ? (
+            customHeadgear
+          ) : profile.hat === 'helmet' ? (
+            <g>
+              <path d="M -74 -16 A 74 68 0 0 1 74 -16 Z" fill={silhouette ? silhouetteColor : '#9FA6AE'} stroke={outlineColor} strokeWidth={clampedStroke} />
+              <rect x={-78} y={-20} width={156} height={12} rx={5} fill={silhouette ? silhouetteColor : '#7B848E'} stroke={outlineColor} strokeWidth={3.5} />
+            </g>
+          ) : profile.hat === 'crown' ? (
+            <polygon points="-42,-58 -48,-96 -20,-76 0,-102 20,-76 48,-96 42,-58" fill={silhouette ? silhouetteColor : '#E8B838'} stroke={outlineColor} strokeWidth={clampedStroke * 0.9} />
+          ) : profile.hat === 'cap' ? (
+            <g>
+              <path d="M -68 -24 A 68 58 0 0 1 68 -24 Z" fill={silhouette ? silhouetteColor : p1} stroke={outlineColor} strokeWidth={clampedStroke} />
+              <path d="M 10 -24 L 88 -16 L 10 -12 Z" fill={silhouette ? silhouetteColor : darkenHex(p1, 0.2)} stroke={outlineColor} strokeWidth={3.5} />
+            </g>
+          ) : profile.hat === 'hat' ? (
+            <g>
+              <path d="M -52 -42 L -38 -84 L 38 -84 L 52 -42 Z" fill={silhouette ? silhouetteColor : '#3B3A38'} stroke={outlineColor} strokeWidth={clampedStroke} />
+              <ellipse cx={0} cy={-40} rx={82} ry={12} fill={silhouette ? silhouetteColor : '#2E2D2B'} stroke={outlineColor} strokeWidth={clampedStroke} />
+            </g>
+          ) : null}
+
+          {showFace && (
+            <g transform={`translate(${eyeShiftX}, 0)`}>
+              {isBlinking ? (
+                <g stroke={INK} strokeWidth={3.8} strokeLinecap="round">
+                  <line x1={-22} y1={-4} x2={-8} y2={-4} />
+                  <line x1={12} y1={-4} x2={26} y2={-4} />
+                </g>
+              ) : expression === 'surprised' || expression === 'panic' ? (
+                <g>
+                  <circle cx={-14} cy={-4} r={7.5} fill="#FFFFFF" stroke={INK} strokeWidth={3} />
+                  <circle cx={-13} cy={-4} r={3.2} fill={INK} />
+                  <circle cx={18} cy={-4} r={7.5} fill="#FFFFFF" stroke={INK} strokeWidth={3} />
+                  <circle cx={19} cy={-4} r={3.2} fill={INK} />
+                </g>
+              ) : (
+                <g fill={INK}>
+                  <ellipse cx={-14} cy={-4} rx={5.2} ry={7.4} />
+                  <ellipse cx={18} cy={-4} rx={5.2} ry={7.4} />
+                  <circle cx={-12.5} cy={-6.5} r={1.8} fill="#FFFFFF" />
+                  <circle cx={19.5} cy={-6.5} r={1.8} fill="#FFFFFF" />
+                </g>
+              )}
+
+              {profile.glasses === 'rectangular' && (
+                <g fill="none" stroke="#1E222B" strokeWidth={3.4}>
+                  <rect x={-28} y={-16} width={26} height={22} rx={4} fill="#FFFFFF" fillOpacity={0.08} />
+                  <rect x={4} y={-16} width={view === 'side' ? 22 : 26} height={22} rx={4} fill="#FFFFFF" fillOpacity={0.08} />
+                  <line x1={-2} y1={-7} x2={4} y2={-7} />
+                  <line x1={view === 'side' ? -46 : -42} y1={-8} x2={-28} y2={-8} />
+                </g>
+              )}
+              {profile.glasses === 'round' && (
+                <g fill="none" stroke="#1E222B" strokeWidth={3.4}>
+                  <circle cx={-14} cy={-5} r={14} fill="#FFFFFF" fillOpacity={0.08} />
+                  <circle cx={18} cy={-5} r={14} fill="#FFFFFF" fillOpacity={0.08} />
+                  <line x1={0} y1={-5} x2={4} y2={-5} />
+                </g>
+              )}
+
+              {expression === 'concerned' || expression === 'thinking' ? (
+                <g stroke={INK} strokeWidth={3.6} strokeLinecap="round" fill="none">
+                  <path d="M -24 -22 Q -14 -26 -6 -20" />
+                  <path d="M 10 -20 Q 18 -26 28 -22" />
+                </g>
+              ) : expression === 'deadpan' ? (
+                <g stroke={INK} strokeWidth={3.8} strokeLinecap="round">
+                  <line x1={-24} y1={-22} x2={-6} y2={-22} />
+                  <line x1={10} y1={-22} x2={28} y2={-22} />
+                </g>
+              ) : expression === 'surprised' ? (
+                <g stroke={INK} strokeWidth={3.6} strokeLinecap="round" fill="none">
+                  <path d="M -24 -27 Q -14 -34 -6 -27" />
+                  <path d="M 10 -27 Q 18 -34 28 -27" />
+                </g>
+              ) : (
+                <g stroke={INK} strokeWidth={3.6} strokeLinecap="round" fill="none">
+                  <path d="M -24 -23 Q -14 -27 -6 -23" />
+                  <path d="M 10 -23 Q 18 -27 28 -23" />
+                </g>
+              )}
+
+              {mouth === 'closed' && (
+                <path
+                  d={
+                    expression === 'concerned'
+                      ? 'M -10 30 Q 2 22 14 30'
+                      : expression === 'thinking'
+                        ? 'M -8 29 L 13 24'
+                        : 'M -10 28 Q 2 29 14 27'
+                  }
+                  fill="none"
+                  stroke={INK}
+                  strokeWidth={3.8}
+                  strokeLinecap="round"
+                />
+              )}
+              {mouth === 'smile' && (
+                <path d="M -12 24 Q 2 35 16 24" fill="none" stroke={INK} strokeWidth={3.8} strokeLinecap="round" />
+              )}
+              {mouth === 'smallO' && (
+                <ellipse cx={2} cy={28} rx={6.5} ry={7.5} fill="#4A1A1A" stroke={INK} strokeWidth={3.4} />
+              )}
+              {mouth === 'tallO' && (
+                <ellipse cx={2} cy={29} rx={8} ry={11} fill="#4A1A1A" stroke={INK} strokeWidth={3.4} />
+              )}
+              {mouth === 'wideOpen' && (
+                <path d="M -11 22 L 15 22 C 16 38 -12 38 -11 22 Z" fill="#4A1A1A" stroke={INK} strokeWidth={3.4} />
+              )}
+            </g>
+          )}
+        </g>
+      </g>
+    </g>
+  );
+};

@@ -1,0 +1,164 @@
+{
+  "title": "Whispers Across the Void \u2014 Voyager 1 at One Light-Day",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "ambientBed": "electronic_hum",
+  "sources": [
+    "https://www.popsci.com/science/voyager-1-one-light-day-away/",
+    "https://terradaily.com/td-q-how-does-a-spacecraft-launched-in-1977-now-more-than-25-billion-kilometres-from-home-still-transmit-data-back-to-earth-on-less-power-than-a-household-hallway-bulb/"
+  ],
+  "beats": [
+    {
+      "id": "beat1_voyager3d",
+      "fromFrame": 0,
+      "durationFrames": 111,
+      "is3D": true,
+      "visualMode": "D_3d_hybrid",
+      "framing": "3d_orbit",
+      "speechOffsetSec": 0.06,
+      "words": "Twenty-five billion kilometers out, on twenty-two watts.",
+      "voice": "ryan",
+      "sfxCues": [
+        {
+          "offsetSec": 0.05,
+          "kind": "riser",
+          "gain": 0.95
+        },
+        {
+          "offsetSec": 0.6,
+          "kind": "telemetry_ping",
+          "pan": -0.35,
+          "gain": 0.9
+        },
+        {
+          "offsetSec": 1.95,
+          "kind": "telemetry_ping",
+          "pan": 0.35,
+          "gain": 0.9
+        }
+      ],
+      "ambientBed": "electronic_hum",
+      "underscore": "wonder_pad"
+    },
+    {
+      "id": "beat2_physics",
+      "fromFrame": 111,
+      "durationFrames": 93,
+      "is3D": false,
+      "visualMode": "A_schematic",
+      "framing": "diagram",
+      "speechOffsetSec": 0.06,
+      "words": "Dimmer than a fridge bulb, across one light-day.",
+      "voice": "ryan",
+      "sfxCues": [
+        {
+          "offsetSec": 0.04,
+          "kind": "whoosh",
+          "pan": -0.6
+        },
+        {
+          "offsetSec": 1.5,
+          "kind": "thud",
+          "pan": 0.65,
+          "gain": 0.9
+        }
+      ],
+      "ambientBed": "electronic_hum",
+      "underscore": "investigative_pluck"
+    },
+    {
+      "id": "beat3_dsn_map",
+      "fromFrame": 204,
+      "durationFrames": 80,
+      "is3D": false,
+      "visualMode": "B_data_map",
+      "framing": "split_map",
+      "speechOffsetSec": 0.06,
+      "words": "Seventy-meter dishes on Earth wait to catch it.",
+      "voice": "ryan",
+      "sfxCues": [
+        {
+          "offsetSec": 0.12,
+          "kind": "ui_pop",
+          "pan": -0.6
+        },
+        {
+          "offsetSec": 0.68,
+          "kind": "ui_pop",
+          "pan": -0.05
+        },
+        {
+          "offsetSec": 1.25,
+          "kind": "ui_pop",
+          "pan": 0.65
+        },
+        {
+          "offsetSec": 1.72,
+          "kind": "radar_sweep",
+          "pan": 0.55,
+          "gain": 0.85
+        }
+      ],
+      "ambientBed": "electronic_hum",
+      "underscore": "driving_tech"
+    },
+    {
+      "id": "beat4_control",
+      "fromFrame": 284,
+      "durationFrames": 72,
+      "is3D": false,
+      "visualMode": "C_character",
+      "framing": "interior_medium",
+      "speechOffsetSec": 0.52,
+      "words": "There it is. Signal locked.",
+      "voice": "lessac",
+      "sfxCues": [
+        {
+          "offsetSec": 0.08,
+          "kind": "click",
+          "pan": -0.25
+        },
+        {
+          "offsetSec": 0.9,
+          "kind": "lock_chord",
+          "pan": 0.15,
+          "gain": 1.05
+        }
+      ],
+      "ambientBed": "room_tone",
+      "underscore": "tension_pulse"
+    },
+    {
+      "id": "beat5_finale3d",
+      "fromFrame": 356,
+      "durationFrames": 99,
+      "is3D": true,
+      "visualMode": "D_3d_hybrid",
+      "framing": "3d_pullback",
+      "speechOffsetSec": 0.12,
+      "words": "Humanity's faintest whisper, still heard across the dark.",
+      "voice": "ryan",
+      "sfxCues": [
+        {
+          "offsetSec": 0.04,
+          "kind": "sub_drop",
+          "gain": 1.05
+        },
+        {
+          "offsetSec": 0.45,
+          "kind": "lock_chord",
+          "gain": 0.95
+        },
+        {
+          "offsetSec": 1.75,
+          "kind": "telemetry_ping",
+          "gain": 0.7
+        }
+      ],
+      "ambientBed": "wind_open",
+      "underscore": "wonder_pad"
+    }
+  ],
+  "underscore": "wonder_pad"
+}

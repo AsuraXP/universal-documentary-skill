@@ -1,0 +1,14 @@
+node_modules/
+deliverables/
+public/audio_mix.wav
+.ci_work/
+out/
+dist/
+build/
+.remotion/
+.cache/
+__pycache__/
+.venv/
+*.mp4
+*.srt
+*.log

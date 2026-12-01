@@ -1,0 +1,66 @@
+{
+  "title": "The Night Rome Broke",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "ambientBed": "river_night",
+  "beats": [
+    {
+      "id": "beat1_river",
+      "fromFrame": 0,
+      "durationFrames": 66,
+      "words": "One small river stood between Caesar and Rome.",
+      "voice": "ryan",
+      "sfxCues": [{ "offsetSec": 0.05, "kind": "whoosh" }]
+    },
+    {
+      "id": "beat2_card",
+      "fromFrame": 66,
+      "durationFrames": 48,
+      "words": "Cross it armed, and you were a traitor.",
+      "voice": "ryan",
+      "isCard": true,
+      "typeDurationFrames": 34
+    },
+    {
+      "id": "beat3_map",
+      "fromFrame": 114,
+      "durationFrames": 72,
+      "words": "Crossing with the Thirteenth Legion meant civil war.",
+      "voice": "ryan",
+      "sfxCues": [{ "offsetSec": 0.05, "kind": "paper_flip" }, { "offsetSec": 1.15, "kind": "thud" }]
+    },
+    {
+      "id": "beat4_split",
+      "fromFrame": 186,
+      "durationFrames": 66,
+      "words": "The Senate ordered him home. His soldiers held the line.",
+      "voice": "ryan",
+      "sfxCues": [{ "offsetSec": 0.05, "kind": "thud" }, { "offsetSec": 0.95, "kind": "sword_ring" }]
+    },
+    {
+      "id": "beat5a_wade",
+      "fromFrame": 252,
+      "durationFrames": 38,
+      "words": "Are we turning back?",
+      "voice": "lessac",
+      "sfxCues": [{ "offsetSec": 0.04, "kind": "splash" }]
+    },
+    {
+      "id": "beat5b_die",
+      "fromFrame": 290,
+      "durationFrames": 40,
+      "words": "The die is cast.",
+      "voice": "ryan",
+      "sfxCues": [{ "offsetSec": 0.02, "kind": "click" }]
+    },
+    {
+      "id": "beat6_dawn",
+      "fromFrame": 330,
+      "durationFrames": 60,
+      "words": "Rome's republic fell before sunrise.",
+      "voice": "ryan",
+      "sfxCues": [{ "offsetSec": 0.05, "kind": "horn_call" }, { "offsetSec": 0.65, "kind": "chime" }]
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "title": "Universal Documentary Engine Starter",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "sources": [
+    "internal-starter-verification"
+  ],
+  "ambientBed": "electronic_hum",
+  "underscore": "wonder_pad",
+  "beats": [
+    {
+      "id": "beat1_starter_2d",
+      "fromFrame": 0,
+      "durationFrames": 114,
+      "words": "Modular two D motion graphics keep charts and timelines sharp.",
+      "voice": "ryan",
+      "speechOffsetSec": 0.08,
+      "visualMode": "schematic",
+      "framing": "split_dashboard",
+      "ambientBed": "electronic_hum",
+      "underscore": "driving_tech",
+      "is3D": false,
+      "sfxCues": [
+        {
+          "offsetSec": 0.05,
+          "kind": "ui_pop",
+          "gain": 0.75,
+          "pan": -0.35
+        },
+        {
+          "offsetSec": 1.6,
+          "kind": "telemetry_ping",
+          "gain": 0.7,
+          "pan": 0.4
+        }
+      ]
+    },
+    {
+      "id": "beat2_starter_3d",
+      "fromFrame": 114,
+      "durationFrames": 120,
+      "words": "Targeted three D shots add spatial depth right where it counts.",
+      "voice": "lessac",
+      "speechOffsetSec": 0.08,
+      "visualMode": "hybrid3d",
+      "framing": "orbiting_diorama",
+      "ambientBed": "wind_open",
+      "underscore": "wonder_pad",
+      "is3D": true,
+      "sfxCues": [
+        {
+          "offsetSec": 0.02,
+          "kind": "whoosh",
+          "gain": 0.85,
+          "pan": 0.0
+        },
+        {
+          "offsetSec": 1.2,
+          "kind": "lock_chord",
+          "gain": 0.8,
+          "pan": 0.0
+        }
+      ]
+    }
+  ]
+}

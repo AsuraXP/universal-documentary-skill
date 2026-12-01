@@ -1,0 +1,33 @@
+{
+  "name": "universal-documentary-engine",
+  "version": "2.0.0",
+  "main": "src/index.ts",
+  "scripts": {
+    "build:video": "python3 scripts/build_video.py MainVideo src/audio_plan.json",
+    "audit:plan": "python3 scripts/audit_plan.py src/audio_plan.json --auto-pace --strict",
+    "audit:layout": "node scripts/audit_layout.cjs MainVideo src/audio_plan.json",
+    "studio": "npx remotion studio src/index.ts"
+  },
+  "keywords": [
+    "remotion",
+    "documentary",
+    "explainer",
+    "threejs",
+    "piper-tts",
+    "agent-skill"
+  ],
+  "license": "MIT",
+  "description": "Self-healing hybrid 2D + targeted-3D documentary & explainer video engine with automated voice mastering, DOM layout verification, and strict visual continuity QA.",
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@remotion/bundler": "^4.0.547",
+    "@remotion/cli": "^4.0.547",
+    "@remotion/renderer": "^4.0.547",
+    "@remotion/three": "^4.0.547",
+    "@types/three": "^0.187.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.547",
+    "three": "^0.187.0"
+  }
+}
